@@ -1,0 +1,170 @@
+import tkinter as tk
+import random
+import json
+import os
+
+SAVE_FILE = "habits.json"
+
+
+def load_habits():
+    """Load habits from a JSON file or create default list."""
+    if os.path.exists(SAVE_FILE):
+        try:
+            with open(SAVE_FILE, "r") as f:
+                return json.load(f)
+        except:
+            pass
+
+    # Default habits
+    return [
+        "Read 10 minutes",
+        "Drink a glass of water",
+        "Stretch 2 minutes",
+        "Clean 1 item",
+        "Write a journal entry",
+        "Walk 5 minutes",
+    ]
+
+
+def save_habits(habit_list):
+    """Save habits to JSON file."""
+    with open(SAVE_FILE, "w") as f:
+        json.dump(habit_list, f, indent=4)
+
+
+class PocketHabitDice:
+    def __init__(self, root):
+        self.root = root
+        self.root.title("Pocket Habit Dice")
+        self.root.geometry("360x560")
+        self.root.configure(bg="#222")
+        self.root.resizable(False, False)
+
+        self.habits = load_habits()
+        self.rolling = False
+
+        # --- TITLE ---
+        tk.Label(
+            root, text="Pocket Habit Dice",
+            fg="white", bg="#222",
+            font=("Helvetica", 22, "bold")
+        ).pack(pady=12)
+
+        # --- DICE DISPLAY ---
+        self.dice_label = tk.Label(
+            root, text="🎲", fg="white", bg="#222",
+            font=("Helvetica", 95)
+        )
+        self.dice_label.pack(pady=5)
+
+        # --- RESULT HABIT ---
+        self.habit_label = tk.Label(
+            root, text="Roll the dice!", fg="white",
+            bg="#222", font=("Helvetica", 15)
+        )
+        self.habit_label.pack(pady=8)
+
+        # --- ROLL BUTTON ---
+        self.roll_btn = tk.Button(
+            root, text="Roll Dice",
+            command=self.start_roll,
+            font=("Helvetica", 18), bg="#444",
+            fg="white", width=12, height=1
+        )
+        self.roll_btn.pack(pady=8)
+
+        # --- HABIT LIST SECTION ---
+        tk.Label(
+            root, text="Your Habits:",
+            fg="#ccc", bg="#222",
+            font=("Helvetica", 13, "italic")
+        ).pack()
+
+        self.habit_listbox = tk.Listbox(
+            root, bg="#333", fg="white",
+            font=("Helvetica", 12), width=30,
+            height=7, selectbackground="#555"
+        )
+        self.habit_listbox.pack(pady=5)
+
+        for habit in self.habits:
+            self.habit_listbox.insert(tk.END, habit)
+
+        # --- ADD HABIT ENTRY ---
+        self.entry = tk.Entry(
+            root, font=("Helvetica", 13),
+            bg="#333", fg="white", width=22
+        )
+        self.entry.pack(pady=5)
+
+        # --- ADD BUTTON ---
+        tk.Button(
+            root, text="Add Habit", bg="#444",
+            fg="white", font=("Helvetica", 13),
+            command=self.add_habit
+        ).pack(pady=3)
+
+        # --- DELETE BUTTON ---
+        tk.Button(
+            root, text="Delete Selected",
+            bg="#883333", fg="white",
+            font=("Helvetica", 13),
+            command=self.delete_habit
+        ).pack(pady=3)
+
+    # -----------------------------
+    #      Dice Roll Animation
+    # -----------------------------
+    def start_roll(self):
+        if not self.habits:
+            self.habit_label.config(text="No habits available.")
+            return
+
+        if not self.rolling:
+            self.rolling = True
+            self.animate_roll(10)
+
+    def animate_roll(self, frames):
+        """Dice rolling animation."""
+        if frames > 0:
+            num = random.randint(1, 6)
+            self.dice_label.config(text=str(num))
+            self.root.after(80, lambda: self.animate_roll(frames - 1))
+        else:
+            self.finish_roll()
+
+    def finish_roll(self):
+        """Stop animation → select habit."""
+        self.rolling = False
+        result = random.randint(1, 6)
+        self.dice_label.config(text=str(result))
+        habit = self.habits[(result - 1) % len(self.habits)]
+        self.habit_label.config(text=f"Your Habit: {habit}")
+
+    # -----------------------------
+    #       Habit Management
+    # -----------------------------
+    def add_habit(self):
+        habit = self.entry.get().strip()
+        if habit:
+            self.habit_listbox.insert(tk.END, habit)
+            self.habits.append(habit)
+            save_habits(self.habits)
+        self.entry.delete(0, tk.END)
+
+    def delete_habit(self):
+        selection = self.habit_listbox.curselection()
+        if not selection:
+            return
+
+        index = selection[0]
+        self.habit_listbox.delete(index)
+        self.habits.pop(index)
+        save_habits(self.habits)
+
+
+# Run App
+if __name__ == "__main__":
+    root = tk.Tk()
+    app = PocketHabitDice(root)
+    root.mainloop()
